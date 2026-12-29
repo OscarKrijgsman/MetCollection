@@ -53,7 +53,7 @@ The importer checks its own count against the SUM total row of each sheet and re
 ```
 docker compose
 ├── db    postgres:16        volume: pgdata
-└── app   python 3.12
+└── app   python 3.14
           FastAPI + Jinja2 templates + HTMX (server rendered, no JS build step)
           SQLAlchemy Core + Alembic (schema migrations)
           pandas + xlrd (read .xls)

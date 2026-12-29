@@ -68,6 +68,30 @@ def test_rejected(media_root, name, data):
     assert not any(media_root.rglob("*.*"))
 
 
+@pytest.mark.parametrize("fmt", ["GIF", "TIFF", "BMP"])
+def test_other_decoders_never_run(media_root, monkeypatch, fmt):
+    data = encode(fmt)
+    calls = []
+
+    def spy(*args):
+        calls.append(fmt)
+        raise SyntaxError
+
+    monkeypatch.setitem(Image.OPEN, fmt, (spy, None))
+    with pytest.raises(images.ImageError):
+        images.save("CD-0001", "disguised.jpg", data)
+    folder = media_root / "items" / "CD-0001"
+    folder.mkdir(parents=True)
+    (folder / "disguised.jpg").write_bytes(data)
+    assert images.scan()[0] == []
+    assert calls == []
+
+
+def test_webp_accepted(media_root):
+    stored = images.save("CD-0001", "front.webp", encode("WEBP"))
+    assert stored["file_path"].endswith(".webp")
+
+
 def test_delete_files(media_root):
     stored = images.save("CD-0001", "x.png", encode("PNG"))
     images.delete_files(stored["file_path"], stored["thumb_path"], None)

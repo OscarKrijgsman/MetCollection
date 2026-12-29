@@ -13,6 +13,8 @@ THUMB_WIDTH = 400
 # Pillow format -> extension the original is stored with. HEIF is converted to JPEG.
 # MPO is a JPEG with extra frames appended (iPhone depth/HDR data); browsers show the first frame.
 FORMATS = {"JPEG": "jpg", "MPO": "jpg", "PNG": "png", "WEBP": "webp", "HEIF": "jpg"}
+# The only decoders Pillow may try, so a crafted TIFF or GIF never reaches one. MPO opens through the JPEG plugin.
+DECODERS = [fmt for fmt in FORMATS if fmt != "MPO"]
 
 
 class ImageError(ValueError):
@@ -24,15 +26,13 @@ def save(item_id, filename, data):
     if len(data) > MAX_BYTES:
         raise ImageError(f"{filename}: larger than {MAX_BYTES // (1024 * 1024)} MB")
     try:
-        with Image.open(io.BytesIO(data)) as probe:
+        with Image.open(io.BytesIO(data), formats=DECODERS) as probe:
             fmt = probe.format
             probe.verify()
-        image = Image.open(io.BytesIO(data))
+        image = Image.open(io.BytesIO(data), formats=DECODERS)
         image.load()
     except Exception:
-        raise ImageError(f"{filename}: not a readable image")
-    if fmt not in FORMATS:
-        raise ImageError(f"{filename}: {fmt} is not supported, use JPEG, PNG, WebP or HEIC")
+        raise ImageError(f"{filename}: not a readable JPEG, PNG, WebP or HEIC image")
 
     folder = MEDIA_ROOT / "items" / item_id
     folder.mkdir(parents=True, exist_ok=True)
@@ -83,7 +83,7 @@ def scan(create_thumbs=True):
                 problems.append(f"{rel}: not an image file, skipped")
                 continue
             try:
-                with Image.open(original) as image:
+                with Image.open(original, formats=DECODERS) as image:
                     upright = ImageOps.exif_transpose(image)
                     thumb = folder / f"{original.stem}_thumb.jpg"
                     if not thumb.exists() and create_thumbs:
