@@ -31,9 +31,9 @@ docker compose up -d
 
 Open http://localhost:8000. Stop with `docker compose down` (the data stays).
 
-From a phone or tablet on the same wifi: `http://<mac-name>.local:8000` (the Mac's name is shown by `scutil --get LocalHostName`). Anyone on the network can open it, including uploading and deleting images; change `"8000:8000"` back to `"127.0.0.1:8000:8000"` in `docker-compose.yml` to limit it to this Mac.
+The site has no login, so port 8000 only accepts connections from this Mac. Phones, tablets and other computers go through Tailscale, also at home.
 
-### From anywhere (Tailscale)
+### From other devices (Tailscale)
 
 The Mac is on a private Tailscale network under the name `metcollection`. Only devices logged in to the same Tailscale account can reach it; nothing is open to the internet.
 
@@ -42,11 +42,14 @@ The Mac is on a private Tailscale network under the name `metcollection`. Only d
 
 The Mac has to be awake with Docker running. To keep it awake while plugged in: System Settings, Battery, Options.
 
-The name was set with:
+Setup on the Mac, once, with Tailscale on. The first command sets the name, the second passes Tailscale traffic on port 8000 to the site:
 
 ```bash
 /Applications/Tailscale.app/Contents/MacOS/Tailscale set --hostname=metcollection
+/Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg --http=8000 http://127.0.0.1:8000
 ```
+
+`serve status` shows the forwarding and `serve reset` removes it.
 
 ## Images
 
